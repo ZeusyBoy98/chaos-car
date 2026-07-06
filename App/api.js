@@ -16,53 +16,63 @@ const releaseButton = document.getElementById("release");
 
 const responseElement = document.getElementById("response");
 
-const yawSlider = document.getElementById("yawSlider");
-const pitchSlider = document.getElementById("pitchSlider");
+// const yawSlider = document.getElementById("yawSlider");
+// const pitchSlider = document.getElementById("pitchSlider");
 
-const yawDisplay = document.getElementById("yawDisplay");
-const pitchDisplay = document.getElementById("pitchDisplay");
+// const yawDisplay = document.getElementById("yawDisplay");
+// const pitchDisplay = document.getElementById("pitchDisplay");
+
+const forward = document.getElementById("forward");
+const backward = document.getElementById("backward");
+const left = document.getElementById("left");
+const right = document.getElementById("right");
 
 const fireButton = document.getElementById("fireButton");
 
-const cameraFeed = document.getElementById("cameraFeed");
-const cameraUrlInput = document.getElementById("cameraUrl");
-const cameraConnectButton = document.getElementById("cameraConnect");
+// const cameraFeed = document.getElementById("cameraFeed");
+// const cameraUrlInput = document.getElementById("cameraUrl");
+// const cameraConnectButton = document.getElementById("cameraConnect");
 
 let yaw = 0;
 let pitch = 0;
 let fire = false;
 let version = 0;
 
+let yawValue = 0;
+let pitchValue = 0;
+
 let owner = "";
 let expires = "";
 
-yawDisplay.innerHTML = yawSlider.value;
-pitchDisplay.innerHTML = pitchSlider.value;
+// let slidersInitialized = false;
 
-let cameraRetryTimer = null;
+// yawDisplay.innerHTML = yawSlider.value;
+// pitchDisplay.innerHTML = pitchSlider.value;
 
-function connectCamera() {
-  clearTimeout(cameraRetryTimer);
+// let cameraRetryTimer = null;
 
-  // The hosted HTTPS app cannot embed the ESP32's plain HTTP LAN stream.
-  // The ESP32 pushes frames to the API, and this endpoint relays them as MJPEG.
-  cameraFeed.src = `${BASEURL}/camera/stream?t=${Date.now()}`;
-  cameraFeed.classList.add("active");
-}
+// function connectCamera() {
+//   clearTimeout(cameraRetryTimer);
 
-cameraFeed.onerror = () => {
-  cameraFeed.classList.remove("active");
-  cameraFeed.removeAttribute("src");
-  // Retry so the feed comes back automatically if the ESP32 reboots.
-  clearTimeout(cameraRetryTimer);
-  cameraRetryTimer = setTimeout(connectCamera, 3000);
-};
+//   // The hosted HTTPS app cannot embed the ESP32's plain HTTP LAN stream.
+//   // The ESP32 pushes frames to the API, and this endpoint relays them as MJPEG.
+//   cameraFeed.src = `${BASEURL}/camera/stream?t=${Date.now()}`;
+//   cameraFeed.classList.add("active");
+// }
 
-cameraConnectButton.onclick = () => {
-  connectCamera();
-};
+// cameraFeed.onerror = () => {
+//   cameraFeed.classList.remove("active");
+//   cameraFeed.removeAttribute("src");
+//   // Retry so the feed comes back automatically if the ESP32 reboots.
+//   clearTimeout(cameraRetryTimer);
+//   cameraRetryTimer = setTimeout(connectCamera, 3000);
+// };
 
-connectCamera();
+// cameraConnectButton.onclick = () => {
+//   connectCamera();
+// };
+
+// connectCamera();
 
 async function getState() {
   const url = `${BASEURL}/state`;
@@ -81,15 +91,22 @@ async function getState() {
     version = data.turret.version;
     owner = data.lock.owner;
     expires = data.lock.expires;
+
+    // if (!slidersInitialized) {
+    //   yawSlider.value = yaw;
+    //   pitchSlider.value = pitch;
+    //   slidersInitialized = true;
+    // }
   } catch (error) {
     console.error("Error:", error.message);
     responseElement.textContent = `Error: ${error.message}`;
   } finally {
     setTimeout(getState, 200);
   }
-  yawElement.textContent = `yaw: ${yaw}`;
-  pitchElement.textContent = `pitch: ${pitch}`;
-  fireElement.textContent = `fire: ${fire}`;
+
+  pitchElement.textContent = `front-back: ${pitch}`;
+    yawElement.textContent = `left-right: ${yaw}`;
+  fireElement.textContent = `bash: ${fire}`;
   versionElement.textContent = `version: ${version}`;
   ownerElement.textContent = `owner: ${owner}`;
   expiresElement.textContent = `expires: ${expires}`;
@@ -156,8 +173,8 @@ async function changeState() {
 
   const request = {
     user: `${id}`,
-    yaw: parseInt(yawSlider.value),
-    pitch: parseInt(pitchSlider.value),
+    yaw: yawValue,
+    pitch: pitchValue,
   };
 
   try {
@@ -205,15 +222,65 @@ async function fireTurret() {
   }
 }
 
-yawSlider.oninput = () => {
-  yawDisplay.innerHTML = yawSlider.value;
-  changeState();
-};
+// yawSlider.oninput = () => {
+//   // yawDisplay.innerHTML = yawSlider.value;
+//   changeState();
+// };
 
-pitchSlider.oninput = () => {
-  pitchDisplay.innerHTML = pitchSlider.value;
-  changeState();
-};
+// pitchSlider.oninput = () => {
+//   // pitchDisplay.innerHTML = pitchSlider.value;
+//   changeState();
+// };
+
+function bindRemoteControl(button, axis, value) {
+  let activePointerId = null;
+
+  const applyValue = (nextValue) => {
+    if (axis === "yaw") {
+      yawValue = nextValue;
+    } else {
+      pitchValue = nextValue;
+    }
+    changeState();
+  };
+
+  const releaseControl = (event) => {
+    if (activePointerId !== null && event.pointerId !== undefined && event.pointerId !== activePointerId) {
+      return;
+    }
+
+    if (button.hasPointerCapture?.(activePointerId)) {
+      button.releasePointerCapture(activePointerId);
+    }
+
+    applyValue(0);
+    activePointerId = null;
+  };
+
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    activePointerId = event.pointerId;
+    button.setPointerCapture?.(event.pointerId);
+    applyValue(value);
+  });
+
+  button.addEventListener("pointerup", releaseControl);
+  button.addEventListener("pointercancel", releaseControl);
+  button.addEventListener("pointerleave", (event) => {
+    if (activePointerId !== null && event.pointerId === activePointerId) {
+      releaseControl(event);
+    }
+  });
+
+  button.addEventListener("click", (event) => {
+    event.preventDefault();
+  });
+}
+
+bindRemoteControl(forward, "pitch", 1);
+bindRemoteControl(backward, "pitch", -1);
+bindRemoteControl(left, "yaw", -1);
+bindRemoteControl(right, "yaw", 1);
 
 lockButton.onclick = () => {
   lock();

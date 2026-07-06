@@ -8,21 +8,21 @@
 </head>
 <body>
     <div class="header">SnackYou</div>
-    <hr>
-    <div class="subhead">Camera</div>
-    <div class="camerabox">
+    <!-- <hr>
+    <div class="subhead">Camera</div> -->
+    <!-- <div class="camerabox">
         <img class="camerafeed" id="cameraFeed" alt="Camera feed offline">
         <div class="camerabar">
-            <input type="text" id="cameraUrl" value="Cloud relay via snackapi" readonly>
+            <input type="text" id="cameraUrl" value="Cloud relay via sackapi" readonly>
             <button id="cameraConnect">Reconnect</button>
         </div>
-    </div>
+    </div> -->
     <div class="subhead">Current State</div>
     <div class="statebox">
         <div class="staterow">
-            <div class="state" id="yaw">yaw: </div>
-            <div class="state" id="pitch">pitch: </div>
-            <div class="state" id="fire">fire: </div>
+            <div class="state" id="pitch">left-right: </div>
+            <div class="state" id="yaw">front-back: </div>
+            <div class="state" id="fire">bash: </div>
         </div>
         <div class="staterow">
             <div class="state" id="version">version: </div>
@@ -36,13 +36,17 @@
     </div>
     <div class="response" id="response"></div>
     <div class="slidecontainer">
-        <input type="range" min="0" max="360" value="0" class="slider" id="yawSlider">
-        <div class="state" id="yawDisplay"></div>
+        <!-- <input type="range" min="0" max="360" value="0" class="slider" id="yawSlider">
+        <div class="state" id="yawDisplay"></div> -->
+        <button class="arrow" id="forward">^</button>
+        <button class="arrow" id="backward">v</button>
+        <button class="arrow" id="left"><</button>
+        <button class="arrow" id="right">></button>
     </div>
-    <div class="slidecontainer">
+    <!-- <div class="slidecontainer">
         <input type="range" min="0" max="360" value="0" class="slider" id="pitchSlider">
         <div class="state" id="pitchDisplay"></div>
-    </div>
+    </div> -->
     <button class="firebutton" id="fireButton">FIRE!!!</button>
     <script src="api.js"></script>
 </body>
